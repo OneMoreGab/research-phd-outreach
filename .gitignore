@@ -1,0 +1,20 @@
+# Real outreach research stays local — only scaffolding + the fictional example are tracked
+memory/advisors/*
+!memory/advisors/.gitkeep
+
+# Secrets
+.env
+.env.*
+*.key
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor cruft
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
