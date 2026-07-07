@@ -1,6 +1,25 @@
-# Real outreach research stays local — only scaffolding + the fictional example are tracked
+# --- Privacy: real research + personal data stay local ---------------------
+# Only scaffolding, templates, and the fictional example advisor are tracked.
+
+# Per-advisor artifacts (generated)
 memory/advisors/*
 !memory/advisors/.gitkeep
+
+# Your filled-in personal profile + its cited sources (keep the *template* tracked)
+memory/applicant_profile.md
+memory/applicant_sources/
+
+# Raw input materials you collect — advisor + applicant (keep the example + READMEs)
+inputs/*/
+!inputs/example-advisor/
+!inputs/applicant/
+inputs/applicant/*
+!inputs/applicant/README.md
+!inputs/applicant/.gitkeep
+
+# Cockpit runtime state
+web/.runs/
+*.pid
 
 # Secrets
 .env
@@ -18,3 +37,7 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+# Python
+__pycache__/
+*.pyc

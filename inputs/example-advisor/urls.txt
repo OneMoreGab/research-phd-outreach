@@ -1,0 +1,14 @@
+# One public URL per line. Lines starting with # are ignored.
+# At /intake, the agent tries to fetch each PUBLIC page and save it as a cited source.
+# This example advisor is fictional, so these are placeholders that will fail to fetch —
+# that's expected; /intake will log them as "unreachable" and fall back to the local files.
+#
+# For a real advisor, list things like:
+#   https://faculty.example.edu/their-homepage
+#   https://github.com/their-handle
+#   https://scholar.google.com/citations?user=...
+#
+# Login-walled platforms (LinkedIn, TikTok, 小红书) can't be fetched — save the page text
+# into inputs/<slug>/ as a file instead.
+https://te-moana-itech.example/people/aroha-ngata-fielding
+https://github.com/example-hms-lab

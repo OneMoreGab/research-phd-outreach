@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhD Outreach Cockpit</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#fff; --ink:#1c2430; --muted:#66727f; --line:#e4e8ee;
+    --accent:#3257d6; --accent-ink:#fff; --ok:#1a7f45; --warn:#a8590a; --err:#b3261e;
+    --chip:#eef1f7; --code:#f0f2f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:var(--bg);color:var(--ink)}
+  header{padding:18px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:18px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 24px;display:grid;
+        grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:15px}
+  .card h3{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+  input[type=text],textarea{width:100%;padding:8px 10px;border:1px solid var(--line);
+    border-radius:8px;font:inherit;background:#fdfdfe;color:var(--ink)}
+  textarea{resize:vertical;min-height:56px}
+  button{font:inherit;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+  button.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted);
+        background:#fbfcfe;transition:.15s;cursor:pointer}
+  .drop.hot{border-color:var(--accent);background:#f2f5ff;color:var(--accent)}
+  .filelist{font-size:12px;color:var(--muted);margin-top:6px}
+  .health{font-size:13px;padding:8px 12px;border-radius:8px;margin:0 24px}
+  .health.ok{background:#e9f6ee;color:var(--ok)} .health.no{background:#fdf1e7;color:var(--warn)}
+  ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+  ol.steps li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;
+    display:flex;align-items:center;gap:10px}
+  ol.steps li::before{counter-increment:s;content:counter(s);width:22px;height:22px;flex:0 0 22px;
+    background:var(--chip);border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600}
+  .steptext{flex:1;min-width:0}
+  .steptext b{font-size:14px}
+  .steptext small{display:block;color:var(--muted)}
+  .chip{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--chip);color:var(--muted);white-space:nowrap}
+  .chip.run{background:#eef2ff;color:var(--accent)} .chip.done{background:#e9f6ee;color:var(--ok)}
+  .chip.err{background:#fdeceb;color:var(--err)} .chip.manual{background:#fdf1e7;color:var(--warn)}
+  .gate{font-size:12px;color:var(--warn);background:#fdf8f1;border:1px dashed #f0d9be;border-radius:8px;
+        padding:6px 10px;margin:0 0 8px}
+  #view{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 20px 20px;
+        min-height:340px;overflow:auto}
+  #view h1{font-size:22px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  #view h2{font-size:18px} #view h3{font-size:15px;color:var(--ink);text-transform:none;letter-spacing:0}
+  #view code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px}
+  #view pre{background:var(--code);padding:12px;border-radius:8px;overflow:auto}
+  #view pre code{background:none;padding:0}
+  #view table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}
+  #view th,#view td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  #view th{background:var(--chip)}
+  #view blockquote{border-left:3px solid var(--line);margin:8px 0;padding:2px 12px;color:var(--muted)}
+  .viewbar{display:flex;gap:8px;align-items:center;position:sticky;top:0;background:var(--panel);
+           padding:12px 0 8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+  .viewbar .title{flex:1;font-weight:600;font-size:14px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1c2430;color:#fff;
+    padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+  .toast.show{opacity:1}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>PhD Outreach Cockpit</h1>
+  <p>Drag in materials → run the pipeline → read the two deliverables. The agent drafts; you send.</p>
+</header>
+<div id="health" class="health no">checking Claude CLI…</div>
+
+<div class="wrap">
+  <!-- LEFT: inputs + pipeline -->
+  <div>
+    <div class="card">
+      <h2>Advisor</h2>
+      <label>Advisor slug (lowercase-kebab, e.g. <code>jane-doe</code>)</label>
+      <input id="slug" type="text" value="example-advisor" placeholder="jane-doe">
+      <p class="muted">Used for the input folder and all artifacts under <code>memory/advisors/&lt;slug&gt;/</code>.</p>
+    </div>
+
+    <div class="card">
+      <h2>About you <span class="muted">(once, reused for every advisor)</span></h2>
+      <div class="drop" data-side="applicant">Drop your CV / LinkedIn PDF / GitHub / project docs / video transcripts here, or click to choose.</div>
+      <div class="filelist" data-files="applicant"></div>
+      <label>Public links to auto-fetch (one per line — GitHub, personal site)</label>
+      <textarea data-urls="applicant" placeholder="https://github.com/yourhandle&#10;https://your.site"></textarea>
+      <label>Notes (optional)</label>
+      <textarea data-notes="applicant" placeholder="Anything else about you…"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button data-add="applicant">Add to inputs/applicant/</button>
+        <span class="muted">Then run “Profile me”.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>This advisor</h2>
+      <div class="drop" data-side="advisor">Drop the advisor’s homepage / papers / lab page / GitHub / news here, or click to choose.</div>
+      <div class="filelist" data-files="advisor"></div>
+      <label>Public links to auto-fetch (one per line)</label>
+      <textarea data-urls="advisor" placeholder="https://faculty.university.edu/their-page&#10;https://github.com/their-handle"></textarea>
+      <label>Notes (optional)</label>
+      <textarea data-notes="advisor" placeholder="Where you met them, why interested…"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button data-add="advisor">Add to inputs/&lt;slug&gt;/</button>
+      </div>
+      <p class="muted">Login-walled sites (LinkedIn, TikTok, 小红书) can’t be fetched — save their text as a file and drop it above.</p>
+    </div>
+
+    <div class="card">
+      <h2>Pipeline</h2>
+      <ol class="steps" id="steps"></ol>
+      <h3>Deliverables</h3>
+      <div class="row">
+        <button class="ghost" data-open="email">Cold email</button>
+        <button class="ghost" data-open="interview-prep">Interview prep</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: viewer -->
+  <div>
+    <div class="viewbar">
+      <span class="title" id="viewtitle">Result viewer</span>
+      <button class="ghost" id="btnRefresh">Refresh</button>
+      <button class="ghost" id="btnDownload">Download</button>
+    </div>
+    <div id="view"><p class="muted">Run a stage, or open a deliverable, to see it here. Everything is also on disk under <code>memory/advisors/&lt;slug&gt;/</code>.</p></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const staged = {applicant:[], advisor:[]};
+let current = {path:null, text:""};
+
+const STEPS = [
+  {stage:"profile-me",     name:"Profile me",     desc:"Ingest your materials → applicant_profile.md", side:"applicant"},
+  {stage:"intake",         name:"Intake advisor", desc:"Clean sources + auto-fetch URLs → sources/"},
+  {stage:"extract",        name:"Extract",        desc:"Grounded profile_card.json", gate:"Review the profile card before continuing."},
+  {stage:"fit",            name:"Fit",            desc:"Two-sided fit_report.md", gate:"Review the fit report and verify a question before drafting."},
+  {stage:"draft",          name:"Draft email",    desc:"3 tone variants + claims ledger"},
+  {stage:"verify",         name:"Verify",         desc:"Checklist audit → draft_v2 if needed"},
+  {stage:"interview-prep", name:"Interview prep", desc:"Self-intro, tailored CV, why, proposal, gaps"},
+];
+
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
+function slug(){return $("#slug").value.trim();}
+
+// ---------- health ----------
+fetch("/api/health").then(r=>r.json()).then(h=>{
+  const el=$("#health");
+  if(h.claude){el.className="health ok";
+    el.textContent=`Claude CLI found (${h.claude_path}). Headless flags: ${h.flags.join(" ")}. Runs execute on your subscription.`;}
+  else{el.className="health no";
+    el.textContent="Claude CLI not found — runs will show the exact command to paste into Claude Code, and you click Refresh to load the result. (Set CLAUDE_BIN to point at it.)";}
+});
+
+// ---------- upload cards ----------
+$$(".drop").forEach(zone=>{
+  const side=zone.dataset.side;
+  const input=document.createElement("input");
+  input.type="file"; input.multiple=true; input.style.display="none";
+  zone.appendChild(input);
+  zone.addEventListener("click",()=>input.click());
+  input.addEventListener("change",()=>addFiles(side,[...input.files]));
+  zone.addEventListener("dragover",e=>{e.preventDefault();zone.classList.add("hot");});
+  zone.addEventListener("dragleave",()=>zone.classList.remove("hot"));
+  zone.addEventListener("drop",e=>{e.preventDefault();zone.classList.remove("hot");addFiles(side,[...e.dataTransfer.files]);});
+});
+function addFiles(side,files){
+  files.forEach(f=>{
+    const rd=new FileReader();
+    rd.onload=()=>{staged[side].push({name:f.name,b64:rd.result});renderFiles(side);};
+    rd.readAsDataURL(f);
+  });
+}
+function renderFiles(side){
+  $(`[data-files="${side}"]`).textContent = staged[side].length
+    ? "staged: "+staged[side].map(f=>f.name).join(", ") : "";
+}
+$$("[data-add]").forEach(btn=>btn.addEventListener("click",async()=>{
+  const side=btn.dataset.add;
+  if(side==="advisor" && !/^[a-z0-9][a-z0-9-]*$/.test(slug())){toast("Enter a valid advisor slug first");return;}
+  const urls=($(`[data-urls="${side}"]`).value||"").split("\n").map(s=>s.trim()).filter(Boolean);
+  const notes=$(`[data-notes="${side}"]`).value||"";
+  if(!staged[side].length && !urls.length && !notes.trim()){toast("Nothing to add");return;}
+  btn.disabled=true;
+  const res=await fetch("/api/upload",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({side,slug:slug(),files:staged[side],urls,notes})}).then(r=>r.json());
+  btn.disabled=false;
+  if(res.ok){toast(`Added to ${res.dest}: ${res.written.join(", ")||"—"}`);
+    staged[side]=[];renderFiles(side);$(`[data-urls="${side}"]`).value="";$(`[data-notes="${side}"]`).value="";}
+  else toast(res.error||"upload failed");
+}));
+
+// ---------- pipeline ----------
+const stepsEl=$("#steps");
+STEPS.forEach(st=>{
+  if(st.gate){const g=document.createElement("div");g.className="gate";g.textContent="⏸ "+st.gate;stepsEl.appendChild(g);}
+  const li=document.createElement("li");
+  li.innerHTML=`<div class="steptext"><b>${st.name}</b><small>${st.desc}</small></div>
+    <span class="chip" data-chip="${st.stage}">idle</span>
+    <button data-run="${st.stage}">Run</button>
+    <button class="ghost" data-view="${st.stage}">View</button>`;
+  stepsEl.appendChild(li);
+});
+$$("[data-run]").forEach(b=>b.addEventListener("click",()=>runStage(b.dataset.run,b)));
+$$("[data-view]").forEach(b=>b.addEventListener("click",()=>viewStage(b.dataset.view)));
+
+const ARTIFACT={
+  "profile-me":()=>"memory/applicant_profile.md",
+  "intake":s=>`memory/advisors/${s}/sources/index.md`,
+  "extract":s=>`memory/advisors/${s}/profile_card.json`,
+  "fit":s=>`memory/advisors/${s}/fit_report.md`,
+  "draft":s=>`memory/advisors/${s}/drafts/draft_v1.md`,
+  "verify":s=>`memory/advisors/${s}/drafts/draft_v2.md`,
+  "interview-prep":s=>`memory/advisors/${s}/interview_prep.md`,
+};
+function chip(stage,cls,txt){const c=$(`[data-chip="${stage}"]`);c.className="chip "+cls;c.textContent=txt;}
+
+async function runStage(stage,btn){
+  if(stage!=="profile-me" && !/^[a-z0-9][a-z0-9-]*$/.test(slug())){toast("Enter a valid advisor slug");return;}
+  btn.disabled=true; chip(stage,"run","running…");
+  const {run_id,error}=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({stage,slug:slug()})}).then(r=>r.json());
+  if(error){chip(stage,"err","error");btn.disabled=false;toast(error);return;}
+  poll(run_id,stage,btn);
+}
+async function poll(run_id,stage,btn){
+  const d=await fetch("/api/run-status?id="+encodeURIComponent(run_id)).then(r=>r.json());
+  if(d.status==="running"||d.status==="starting"){setTimeout(()=>poll(run_id,stage,btn),1500);return;}
+  btn.disabled=false;
+  if(d.status==="done"){chip(stage,"done","done");
+    if(d.artifact) show(d.artifact_rel,d.artifact); else viewStage(stage);
+    toast(stage+" done");}
+  else if(d.status==="manual"){chip(stage,"manual","paste cmd");
+    show("(command to paste in Claude Code)",
+      "```\n"+d.command+"\n```\n\n"+d.output+"\n\nThen click **Refresh** above to load the result.");
+    current.path=d.artifact_rel;toast("Claude CLI not found — paste the command");}
+  else{chip(stage,"err","error");show("(run output)","```\n"+(d.output||"failed")+"\n```");toast(stage+" failed");}
+}
+async function viewStage(stage){
+  const path=ARTIFACT[stage](slug());
+  const d=await fetch("/api/artifact?path="+encodeURIComponent(path)).then(r=>r.json());
+  if(d.error){toast(stage+": "+d.error+" (run it first)");return;}
+  show(d.path,d.text);
+}
+
+// ---------- deliverables ----------
+$$("[data-open]").forEach(b=>b.addEventListener("click",async()=>{
+  const s=slug();
+  if(b.dataset.open==="email"){
+    for(const p of [`memory/advisors/${s}/drafts/draft_v2.md`,`memory/advisors/${s}/drafts/draft_v1.md`]){
+      const d=await fetch("/api/artifact?path="+encodeURIComponent(p)).then(r=>r.json());
+      if(!d.error){show(d.path,d.text);return;}
+    }
+    toast("No email draft yet — run Draft (and Verify).");
+  }else{
+    const p=`memory/advisors/${s}/interview_prep.md`;
+    const d=await fetch("/api/artifact?path="+encodeURIComponent(p)).then(r=>r.json());
+    if(d.error){toast("No interview prep yet — run Interview prep.");return;}
+    show(d.path,d.text);
+  }
+}));
+$("#btnRefresh").addEventListener("click",()=>{ if(current.path) fetch("/api/artifact?path="+encodeURIComponent(current.path)).then(r=>r.json()).then(d=>{if(!d.error)show(d.path,d.text);else toast(d.error);}); });
+$("#btnDownload").addEventListener("click",()=>{
+  if(!current.text){toast("Nothing to download");return;}
+  const name=(current.path||"result").split("/").pop();
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([current.text],{type:"text/markdown"}));
+  a.download=name;a.click();
+});
+
+// ---------- render ----------
+function show(path,text){
+  current={path,text};
+  $("#viewtitle").textContent=path;
+  $("#view").innerHTML = (path && path.endsWith(".json")) ? `<pre>${esc(text)}</pre>` : md(text);
+  $("#view").scrollTop=0;
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function inline(s){
+  return esc(s)
+    .replace(/`([^`]+)`/g,"<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*]+)\*/g,"$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function md(src){
+  const lines=(src||"").replace(/\r/g,"").split("\n");
+  let html="",i=0;
+  while(i<lines.length){
+    let ln=lines[i];
+    if(/^```/.test(ln)){let buf=[];i++;while(i<lines.length&&!/^```/.test(lines[i]))buf.push(lines[i++]);i++;
+      html+=`<pre><code>${esc(buf.join("\n"))}</code></pre>`;continue;}
+    if(/^\s*\|.*\|\s*$/.test(ln) && i+1<lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i+1])){
+      const rows=[];let head=ln; i+=2;
+      const cells=r=>r.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+      while(i<lines.length && /^\s*\|.*\|\s*$/.test(lines[i])){rows.push(lines[i++]);}
+      html+="<table><thead><tr>"+cells(head).map(c=>`<th>${inline(c)}</th>`).join("")+"</tr></thead><tbody>"+
+        rows.map(r=>"<tr>"+cells(r).map(c=>`<td>${inline(c)}</td>`).join("")+"</tr>").join("")+"</tbody></table>";
+      continue;
+    }
+    let m;
+    if(m=ln.match(/^(#{1,6})\s+(.*)$/)){html+=`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`;i++;continue;}
+    if(/^\s*>/.test(ln)){let buf=[];while(i<lines.length&&/^\s*>/.test(lines[i]))buf.push(lines[i++].replace(/^\s*>\s?/,""));
+      html+=`<blockquote>${inline(buf.join(" "))}</blockquote>`;continue;}
+    if(/^\s*[-*]\s+/.test(ln)){let buf=[];while(i<lines.length&&/^\s*[-*]\s+/.test(lines[i]))buf.push(lines[i++].replace(/^\s*[-*]\s+/,""));
+      html+="<ul>"+buf.map(x=>`<li>${inline(x)}</li>`).join("")+"</ul>";continue;}
+    if(/^\s*\d+\.\s+/.test(ln)){let buf=[];while(i<lines.length&&/^\s*\d+\.\s+/.test(lines[i]))buf.push(lines[i++].replace(/^\s*\d+\.\s+/,""));
+      html+="<ol>"+buf.map(x=>`<li>${inline(x)}</li>`).join("")+"</ol>";continue;}
+    if(/^\s*(-{3,}|\*{3,})\s*$/.test(ln)){html+="<hr>";i++;continue;}
+    if(ln.trim()===""){i++;continue;}
+    html+=`<p>${inline(ln)}</p>`;i++;
+  }
+  return html;
+}
+</script>
+</body>
+</html>

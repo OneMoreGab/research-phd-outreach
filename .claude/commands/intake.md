@@ -9,23 +9,40 @@ You are running **Stage 1 (intake)** of the phd-outreach-agent pipeline for advi
 `$ARGUMENTS`. Follow CLAUDE.md's golden rules. This stage collects and cleans sources
 only — do NOT interpret research themes, assess fit, or draft anything yet.
 
-## Source adapter
+## Source adapters
 
-This stage is a pluggable "source adapter". The **default adapter (the only one built)**
-reads local files from `inputs/$ARGUMENTS/`.
+This stage runs pluggable "source adapters". Two are built:
+
+1. **Local files** — read everything in `inputs/$ARGUMENTS/`.
+2. **Public-page auto-fetch** — for each URL in `inputs/$ARGUMENTS/urls.txt`, fetch the
+   **public** page text and turn it into a source.
 
 <!--
-  ADAPTER NOTE: an optional future adapter could pull sources from OpenAlex or
+  ADAPTER NOTE: an optional future adapter could pull structured metadata from OpenAlex or
   Semantic Scholar (query by advisor name/ORCID, fetch metadata + abstracts, and write
-  them through the exact same S*.md contract below). Do NOT build that now — the
+  them through the exact same S*.md contract below). Do NOT build that now — the S*.md
   contract is the extension point, not this file's internals.
 -->
 
+## Auto-fetch (public pages only)
+
+If `inputs/$ARGUMENTS/urls.txt` exists, for each non-comment URL:
+
+- Fetch the public page text — prefer `WebFetch`; use the Chrome browser tools only if
+  they are already available in this session.
+- Strip boilerplate and save the clean text as a normal `S*.md` source, recording the URL
+  in front-matter as `url:` (instead of `path:`).
+- If a fetch fails, times out, or the page requires a login (LinkedIn, TikTok, 小红书,
+  ResearchGate walls), do **NOT** invent its contents. Record it in the index as
+  `unreachable` and tell the user to save that page's text into `inputs/$ARGUMENTS/`
+  manually. Login/paywalled scraping is explicitly out of scope.
+
 ## Steps
 
-1. **Read every file** in `inputs/$ARGUMENTS/`. If the directory is missing or empty,
-   stop and tell the user what to put there (homepage saves, paper abstracts, lab pages,
-   CVs, news posts — any format).
+1. **Read every file** in `inputs/$ARGUMENTS/` (ignore `urls.txt`, handled above). If the
+   directory is missing or empty AND there is no `urls.txt`, stop and tell the user what
+   to put there (homepage saves, paper abstracts, lab pages, CVs, news posts, GitHub —
+   any format), and that public links can go in `urls.txt`.
 2. **Extract clean text** from each file: strip HTML tags, navigation, cookie banners,
    scripts, and boilerplate. Keep the substantive content verbatim — do not paraphrase,
    summarize, or reorder it.
