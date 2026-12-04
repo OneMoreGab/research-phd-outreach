@@ -1,127 +1,144 @@
-# phd-outreach-agent
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg"><img alt="PhD Outreach Agent: research one possible PhD advisor from your own files, then get a cold email and an interview-prep pack where every claim points to a source." src="docs/readme/banner-light.svg" width="100%"></picture>
 
-An auditable, file-based Claude Code pipeline that researches **one potential PhD advisor
-at a time** from materials you provide, and produces **two grounded deliverables**:
+<p align="center">
+  <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-3257d6">
+  <img alt="Runs in Claude Code" src="https://img.shields.io/badge/runs%20in-Claude%20Code-3257d6">
+  <img alt="No API key" src="https://img.shields.io/badge/API%20key-not%20needed-1a7f45">
+</p>
 
-1. a **cold-outreach email** (three tone variants + a claims ledger), and
-2. an **interview-prep dossier** — self-intro, an advisor-tailored CV, why-this-advisor,
-   why-this-direction, your proposal ideas, an H1/H2 knowledge-gap checklist, and likely Q&A.
+## 1 · What it is
 
-You can drive it two ways: type the slash commands in Claude Code, or use the optional
-**local web cockpit** (drag files in, press Run, read results — no API key).
+**For people writing to a possible PhD supervisor: it reads what you collected about one advisor and about yourself, and drafts a cold email and an interview-prep pack in which every sentence can be traced back to a source.**
 
-The agent drafts. **You** verify, attach your CV, and send.
+Before: you skim a professor's homepage, write a hopeful email, and risk getting a paper title or a grant wrong. After: a pipeline of seven small steps turns your files into a grounded advisor card, an honest two-sided fit report, three tone variants of a short email with a **claims ledger** (each sentence → its source), a 16-item check, and an interview pack. It stops twice so you can review. It never sends anything: **the agent drafts, you send.**
 
-## Why Claude Code instead of an API app?
+<img alt="The local web cockpit: inputs on the left, and on the right the verified cold email to a fictional professor with its claims ledger" src="docs/readme/shot-main.png" width="100%">
 
-- **Interactive by design.** The pipeline has mandatory human checkpoints (after
-  `/extract` and `/fit`). A chat-driven CLI is the natural place for "stop and let me
-  review this file" — an unattended API script would fight that.
-- **Billed to your subscription.** Running inside Claude Code on a Pro/Max plan uses your
-  subscription, not metered API tokens. No API key, no Agent SDK, no server to deploy.
-- **Everything is a file.** Every stage reads and writes plain files under `memory/`, so
-  you can inspect, edit, or reject any intermediate artifact with your normal editor and
-  git.
+<sub>The real cockpit (`server.py` + `web/index.html`), showing demo data: the fictional advisor shipped in [`inputs/example-advisor/`](inputs/example-advisor/) and a made-up applicant. Full demo email: [`docs/demo/example-advisor-draft_v2.md`](docs/demo/example-advisor-draft_v2.md).</sub>
 
-## Prerequisites
+## 2 · Architecture
 
-- A Claude **Pro or Max** subscription.
-- **Claude Code** installed (`npm install -g @anthropic-ai/claude-code` or the desktop app).
-- Confirm `ANTHROPIC_API_KEY` is **unset** in your shell before launching, so usage bills
-  the subscription rather than the API:
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/architecture-dark.svg"><img alt="Architecture: inputs/applicant and inputs/slug are read by the slash-command pipeline (/profile-me, /intake and /extract, /fit /draft /verify, /interview-prep), which writes drafts/draft_v2.md and interview_prep.md." src="docs/readme/architecture-light.svg" width="100%"></picture>
 
-  ```bash
-  echo $ANTHROPIC_API_KEY   # should print nothing
-  unset ANTHROPIC_API_KEY   # if it printed something
-  ```
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/flow-dark.svg"><img alt="One advisor: profile me, intake and extract (stop to review), fit (stop to verify), draft and verify, send it yourself." src="docs/readme/flow-light.svg" width="100%"></picture>
 
-## Quickstart A — slash commands in Claude Code
+## 3 · Screenshots
+
+<img alt="The cockpit's pipeline: seven steps from Profile me to Interview prep, each with Run and View buttons, and two amber review reminders between the steps" src="docs/readme/shot-a.png" width="100%">
+
+<sub>The seven steps, each with **Run** and **View**. The two amber bars are the mandatory review stops.</sub>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/stats-dark.svg"><img alt="7 stages, 2 review stops, 16 checklist items with 4 hard-fail, 0 API keys or Python packages. Lines per stage: profile-me 44, intake 82, extract 63, fit 54, draft 56, verify 46, interview-prep 41." src="docs/readme/stats-light.svg" width="100%"></picture>
+
+## 4 · Install
+
+You need a Claude **Pro or Max** plan and Claude Code. Make sure no API key is set, so runs use your subscription:
 
 ```bash
+git clone https://github.com/GabrielPower1969/phd-outreach-agent.git
 cd phd-outreach-agent
-claude
+echo $ANTHROPIC_API_KEY        # should print nothing; if it does: unset ANTHROPIC_API_KEY
 ```
 
-Then, inside Claude Code:
+**Way A: slash commands in Claude Code.** Run `claude` in the folder, then try the fictional example first:
 
-1. **Build your profile once.** Drop your materials into `inputs/applicant/` (CV,
-   LinkedIn/GitHub exports, project docs, video transcripts) and add any public links to
-   `inputs/applicant/urls.txt`, then run `/profile-me`. It writes
-   `memory/applicant_profile.md` (gitignored) with every fact cited. (Or copy
-   `memory/applicant_profile.template.md` and fill it by hand.)
-2. **Collect materials for one advisor.** Create `inputs/<slug>/` (e.g. `inputs/jane-doe/`)
-   and drop in what you have — homepage, papers, lab page, GitHub, news. Public links go
-   in `inputs/<slug>/urls.txt` for auto-fetch. Try the fictional `inputs/example-advisor/`
-   first.
-3. **Run the pipeline:**
+```
+/profile-me                       # once: your materials → memory/applicant_profile.md
+/intake example-advisor           # clean sources + fetch public URLs → S1, S2, …
+/extract example-advisor          # grounded profile card      → STOP: you review it
+/fit example-advisor              # honest fit report          → STOP: you review it
+/draft example-advisor            # three tone variants + claims ledger   (deliverable 1)
+/verify example-advisor           # 16-item checklist; draft_v2 if anything fails
+/interview-prep example-advisor   # interview pack                          (deliverable 2)
+```
 
-   ```
-   /profile-me                       # once: ingest your materials → applicant profile
-   /intake example-advisor           # clean sources + auto-fetch URLs → S1, S2, …
-   /extract example-advisor          # grounded profile card   → STOP: you review it
-   /fit example-advisor              # honest fit report        → STOP: you review it
-   /draft example-advisor            # three tone variants + claims ledger  (deliverable 1)
-   /verify example-advisor           # checklist audit; draft_v2 if anything fails
-   /interview-prep example-advisor   # interview dossier        (deliverable 2)
-   ```
-
-4. **Send it yourself.** Review the final draft, verify any research question by reading
-   the cited paper, attach your CV, and send from your own mail client.
-
-## Quickstart B — the local web cockpit
-
-A dependency-free local page (Python stdlib, **no API key**). It presses the pipeline's
-buttons for you by shelling out to the `claude` CLI on your subscription; if the CLI
-isn't found it shows the exact command to paste into Claude Code instead.
+**Way B: the local web cockpit.** Python standard library only, nothing to install:
 
 ```bash
-cd phd-outreach-agent
-ALLOW_ALL=1 python3 server.py        # then open http://127.0.0.1:8765
+python3 server.py                 # open http://127.0.0.1:8765
 ```
 
-- Drag your materials into **About you** and the advisor's into **This advisor**, add any
-  public links, and click **Add to inputs**.
-- Work down the **Pipeline** steps. The flow pauses for you to review after **Extract**
-  and **Fit** (the mandatory human checkpoints) before drafting.
-- Read the two deliverables in the viewer and **Download** them.
+<img alt="Terminal: server.py prints its banner with the address, the claude CLI it found and its headless flags; the status API lists which artifacts exist for example-advisor" src="docs/readme/terminal.svg" width="100%">
 
-`ALLOW_ALL=1` lets headless runs fetch URLs and write files without per-tool prompts (it
-passes `--dangerously-skip-permissions` to the CLI on your own machine). Omit it to be
-prompted per tool. Point at a specific CLI with `CLAUDE_BIN=/path/to/claude`, or change
-the port with `PORT=9000`.
+<sub>Port 8799 here because 8765 was busy. Every artifact shows `true` because the demo files were placed in `memory/` for the screenshots.</sub>
 
-## Folder layout
+Drag your files into **About you** and the advisor's into **This advisor**, add public links, and click **Add to inputs**. Then work down the **Pipeline**. Each **Run** calls the `claude` CLI on your subscription; if it cannot find the CLI, it shows the exact command to paste into Claude Code instead.
+
+| You need | Version | Why |
+|---|---|---|
+| Claude Code | any recent | Runs the seven stages in [`.claude/commands/`](.claude/commands/) |
+| Claude Pro or Max | – | The runs use your plan, not metered API tokens |
+| Python | 3.8+ | Only for the optional cockpit. Standard library only |
+
+| Cockpit setting | What it does |
+|---|---|
+| `ALLOW_ALL=1 python3 server.py` | Lets headless runs fetch URLs and write files without asking each time (adds `--dangerously-skip-permissions`, on your own machine). Leave it off to be asked per tool |
+| `CLAUDE_BIN=/path/to/claude` | Points at a specific CLI |
+| `PORT=9000` | Changes the port. The server only listens on `127.0.0.1` |
+
+**Then send it yourself:** read the final draft, check any research question against the paper it cites, attach your CV, and send from your own mail.
+
+## 5 · The architecture in plain words
+
+Think of it as **a careful research assistant with a notebook.** You hand them a pile of papers. They number every page (S1, S2 …), write a fact card about the professor with a page number next to each fact, compare it with your CV, and draft a short letter. Next to the letter they keep a list saying which page each sentence came from. Twice they stop and say: “check this before I go on.”
+
+| Part | In plain words | Where in the code |
+|---|---|---|
+| The house rules | Evidence over fluency, never invent, two review stops, everything on disk | [`CLAUDE.md`](CLAUDE.md) |
+| About you | Turns your CV and exports into a profile where every fact is cited (A1, A2 …) | [`.claude/commands/profile-me.md`](.claude/commands/profile-me.md) |
+| The page numberer | Cleans each advisor source and gives it an ID; public URLs are fetched, login-walled ones are logged as unreachable, never made up | [`.claude/commands/intake.md`](.claude/commands/intake.md) |
+| The fact card | A JSON card of the advisor in which every field cites a source | [`.claude/commands/extract.md`](.claude/commands/extract.md) |
+| The honest match | A fit counts only with evidence on both sides; research questions are marked “needs verification” | [`.claude/commands/fit.md`](.claude/commands/fit.md) |
+| The letter + ledger | Three tones of the same ≤150-word email, plus the claims ledger | [`.claude/commands/draft.md`](.claude/commands/draft.md), [`templates/email.md`](templates/email.md) |
+| The inspector | Runs 16 checks; any hard fail (unbacked sentence, invented paper, wrong author, unverified question) forces a fixed `draft_v2` | [`.claude/commands/verify.md`](.claude/commands/verify.md), [`rubrics/email_checklist.md`](rubrics/email_checklist.md) |
+| The interview pack | Self-intro, a CV re-ordered for this advisor (nothing added), why this advisor, why this direction, likely Q&A | [`.claude/commands/interview-prep.md`](.claude/commands/interview-prep.md), [`templates/interview_prep.md`](templates/interview_prep.md) |
+| The cockpit | A small local web page that presses the same buttons and shows the results | [`server.py`](server.py), [`web/index.html`](web/index.html) |
+
+**Follow one run:** you drop the professor's homepage into `inputs/jane-doe/`. `/intake` saves it as `S1.md`. `/extract` writes `profile_card.json` with “S1” next to each field, and stops. You check it. `/fit` compares the card with your profile and stops again; you mark one research question as verified. `/draft` writes three tones and the ledger, `/verify` checks all 16 items and writes `draft_v2.md`. You read it and send it yourself.
+
+**Why it is built this way:** each step reads and writes plain files, so you can open, edit or reject anything in your normal editor. It runs inside Claude Code because the review stops need a person in the loop, and because it uses your subscription instead of an API key.
+
+<details><summary><b>Folder layout and privacy</b></summary>
 
 ```
-server.py            the local cockpit server (stdlib, no API key)
-web/index.html       the cockpit UI (drag-drop + run + viewer)
-.claude/commands/    the pipeline stages as slash commands
-  profile-me.md  intake.md  extract.md  fit.md  draft.md  verify.md  interview-prep.md
+server.py            the local cockpit server (standard library, no API key)
+web/index.html       the cockpit page (drag-drop, run, viewer)
+.claude/commands/    the seven stages as slash commands
 memory/
   applicant_profile.template.md   tracked scaffold (copy → applicant_profile.md)
-  applicant_profile.md            your real profile (gitignored)
-  applicant_sources/              cited A1.md, A2.md, … (gitignored)
+  applicant_profile.md            your real profile (git-ignored)
+  applicant_sources/              cited A1.md, A2.md, … (git-ignored)
   lessons.md                      status log across advisors
-  advisors/<slug>/                per-advisor artifacts (gitignored — stays local)
+  advisors/<slug>/                per-advisor files (git-ignored, stays local)
     sources/           cleaned sources S1.md, S2.md, … + index.md
     profile_card.json  grounded advisor profile, every field cited
-    fit_report.md      two-sided fit analysis + candidate questions
-    drafts/            email drafts with claims ledgers          (deliverable 1)
-    interview_prep.md  interview dossier                          (deliverable 2)
+    fit_report.md      two-sided fit + candidate questions
+    drafts/            email drafts with claims ledgers   (deliverable 1)
+    interview_prep.md  interview pack                      (deliverable 2)
 inputs/
-  applicant/           your own materials (gitignored except README)
-  <slug>/              advisor materials, incl. urls.txt (gitignored except example)
+  applicant/           your own materials (git-ignored except README)
+  <slug>/              advisor materials, incl. urls.txt (git-ignored except the example)
   example-advisor/     the shipped fictional example (tracked)
-templates/            email.md, interview_prep.md
+templates/             email.md, interview_prep.md
 rubrics/email_checklist.md   the verification rubric (hard-fail rules)
-evals/                roadmap stub for gold-case evaluation
+evals/                 roadmap stub for gold-case evaluation
+docs/                  README images and the demo email
 ```
 
-## Privacy note
+**Privacy:** your profile, its sources, every per-advisor file, your raw inputs, `.env` and `*.key` are all git-ignored. Only scaffolding, templates and the clearly fictional example advisor are tracked, so forking or pushing this repo does not publish your research, drafts or CV. The cockpit listens on `127.0.0.1` only and holds no AI and no secrets.
 
-Your personal profile (`memory/applicant_profile.md`), its sources
-(`memory/applicant_sources/`), all per-advisor artifacts (`memory/advisors/*`), and your
-raw input folders are **gitignored** — along with `.env` and `*.key`. Only scaffolding,
-templates, and the clearly fictional example advisor are tracked, so if you fork or push
-this repo your research, drafts, and CV data stay on your machine. The cockpit binds to
-`127.0.0.1` only and contains no AI or secrets.
+</details>
+
+---
+
+<details><summary><b>中文速览</b></summary>
+
+**一句话：** 给它你自己的材料和一位潜在博导的材料，它一步步生成一封冷启动邮件和一份面试准备包，每句话都能追到出处；它只起草，邮件由你自己发。
+
+**怎么装：** 需要 Claude Pro / Max 和 Claude Code，确认没有设置 `ANTHROPIC_API_KEY`。在仓库里运行 `claude`，按顺序执行 `/profile-me`、`/intake`、`/extract`、`/fit`、`/draft`、`/verify`、`/interview-prep`；或者 `python3 server.py` 打开本地网页驾驶舱，拖文件、点 Run。
+
+**架构一句话：** 像一位带笔记本的研究助理：每份材料编号（S1、S2…），导师信息卡每条都标出处，匹配必须两边都有证据，邮件旁边附一张「每句话来自哪里」的对照表，16 项检查不过就改出 v2；在 `/extract` 和 `/fit` 之后各停一次等你确认。所有文件都在本地，个人资料不进 git。
+
+</details>
+
+<sub>MIT · © 2026 · Christchurch, New Zealand</sub>

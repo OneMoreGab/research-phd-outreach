@@ -1,0 +1,73 @@
+# readme-kit spec · colours from web/index.html (--accent #3257d6, --ok #1a7f45)
+name: PhD Outreach Agent
+kicker: Claude Code pipeline · local web cockpit
+glyph: "PhD"
+tagline: Research one possible PhD advisor from your own files, then get a cold email and an interview-prep pack where every claim points to a source.
+tags: [7 stages, 2 human checkpoints, claims ledger, no API key, stays on your machine]
+colors:
+  primary: "#3257d6"
+  accent: "#1a7f45"
+
+architecture:
+  title: Your files in, two checked deliverables out
+  columns:
+    - title: Your inputs
+      arrow: read by
+      items:
+        - {name: inputs/applicant/, note: "Your CV, LinkedIn or GitHub export, project notes"}
+        - {name: "inputs/<slug>/", note: "The advisor's homepage, papers, lab page, plus urls.txt"}
+    - title: The pipeline (slash commands)
+      arrow: writes
+      items:
+        - {name: /profile-me, note: "Builds your profile once, every fact cited"}
+        - {name: /intake → /extract, note: "Clean sources S1, S2 … and a grounded advisor card. You review."}
+        - {name: /fit → /draft → /verify, note: "Two-sided fit, 3 tone variants, 16-item checklist", highlight: true}
+        - {name: /interview-prep, note: "Self-intro, tailored CV, why this advisor, likely Q&A"}
+    - title: Deliverables
+      items:
+        - {name: drafts/draft_v2.md, note: "Cold email + claims ledger. You send it yourself.", highlight: true}
+        - {name: interview_prep.md, note: "Your interview pack for this advisor", highlight: true}
+  caption: Everything is a plain file under memory/advisors/<slug>/, and git ignores all of it. The web cockpit just presses the same buttons.
+
+flow:
+  title: One advisor, start to finish
+  steps:
+    - {title: Profile me, text: "Once: your materials become a cited applicant profile."}
+    - {title: Intake + extract, text: "Advisor sources cleaned and numbered. Stop: you check the card."}
+    - {title: Fit, text: "Each match needs evidence on both sides. Stop: you verify the question."}
+    - {title: Draft + verify, text: "Three tones, one claims ledger, 16 checks. Fails get fixed in v2."}
+    - {title: Send it yourself, text: "Plus /interview-prep for the call."}
+
+stats:
+  title: What keeps the drafts honest
+  tiles:
+    - {value: "7", label: "pipeline stages, one file each"}
+    - {value: "2", label: "mandatory stops for your review"}
+    - {value: "16", label: "checklist items, 4 of them hard-fail"}
+    - {value: "0", label: "API keys or Python packages needed"}
+  bars_title: "Lines of instructions per stage (.claude/commands)"
+  bars:
+    - {label: "/profile-me", value: 44}
+    - {label: "/intake", value: 82}
+    - {label: "/extract", value: 63}
+    - {label: "/fit", value: 54}
+    - {label: "/draft", value: 56, highlight: true}
+    - {label: "/verify", value: 46, highlight: true}
+    - {label: "/interview-prep", value: 41}
+  unit: ""
+  source: "wc -l .claude/commands/*.md; checklist items counted in rubrics/email_checklist.md (H1–H4, S1–S7, Q1–Q5); server.py imports only the standard library."
+
+terminal:
+  title: Starting the cockpit and asking what exists for the example advisor
+  lines:
+    - "$ PORT=8799 python3 server.py"
+    - "================================================================"
+    - "  phd-outreach-agent cockpit"
+    - "  http://127.0.0.1:8799"
+    - "  claude CLI: …/.local/bin/claude"
+    - "  headless flags: --permission-mode acceptEdits"
+    - "  tip: for auto-fetch + unattended runs, start with  ALLOW_ALL=1 python3 server.py"
+    - "================================================================"
+    - "$ curl -s 'http://127.0.0.1:8799/api/status?slug=example-advisor'"
+    - '{"applicant_profile": true, "sources": true, "profile_card": true, "fit_report": true,'
+    - ' "draft_v1": true, "draft_v2": true, "interview_prep": true}'
