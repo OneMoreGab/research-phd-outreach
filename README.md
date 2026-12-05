@@ -35,7 +35,7 @@ Before: you skim a professor's homepage, write a hopeful email, and risk getting
 You need a Claude **Pro or Max** plan and Claude Code. Make sure no API key is set, so runs use your subscription:
 
 ```bash
-git clone https://github.com/GabrielPower1969/research-phd-outreach.git
+git clone https://github.com/OneMoreGab/research-phd-outreach.git
 cd research-phd-outreach
 echo $ANTHROPIC_API_KEY        # should print nothing; if it does: unset ANTHROPIC_API_KEY
 ```
